@@ -24,7 +24,6 @@ public class Menu extends JFrame {
         cardLayout = new CardLayout();
         container = new JPanel(cardLayout);
 
-        // Головне меню як перша панель
         Buttonns menuPanel = new Buttonns(this, currentPlayer);
         container.add(menuPanel, "MENU");
 
@@ -46,21 +45,27 @@ public class Menu extends JFrame {
     }
 }
 
-class Buttonns extends JPanel {
+class Buttonns extends JPanel implements Runnable {
     private final Menu parentWindow;
     private final Player currentPlayer;
-    Image fon = new ImageIcon("Photo/fon/fon1.jpg").getImage();
-    ImageIcon rawIcon = new ImageIcon("Photo/Botton/Menu_Botton.png");
+    private final Image fon = new ImageIcon("Photo/fon/fon1.jpg").getImage();
+    private final ImageIcon rawIcon = new ImageIcon("Photo/Botton/Menu_Botton.png");
 
-    JButton autor = new JButton("Про Автора");
-    JButton rules = new JButton("Правила гри");
-    JButton start = new JButton("Почати гру");
-    JButton leaderboard = new JButton("Лідерборд");
-    JButton exit = new JButton("Вихід");
+    private final JButton autor = new JButton("Про Автора");
+    private final JButton rules = new JButton("Правила гри");
+    private final JButton start = new JButton("Почати гру");
+    private final JButton leaderboard = new JButton("Лідерборд");
+    private final JButton exit = new JButton("Вихід");
+
+    private int marqueeX = 750;
+    private final String marqueeText;
+    private final Thread marqueeThread;
 
     public Buttonns(Menu parentWindow, Player player) {
         this.parentWindow = parentWindow;
         this.currentPlayer = player;
+        this.marqueeText = "Вітаємо у грі «Швидка Арифметика», " + player.getUsername() + "! Перевір свою швидкість лічби!";
+
         setLayout(null);
         ButtonsEvents listener = new ButtonsEvents();
 
@@ -69,6 +74,27 @@ class Buttonns extends JPanel {
         setupButton(start, rawIcon, listener);
         setupButton(leaderboard, rawIcon, listener);
         setupButton(exit, rawIcon, listener);
+
+        // Запускаємо потік для рухомого рядка
+        marqueeThread = new Thread(this);
+        marqueeThread.start();
+    }
+
+    @Override
+    public void run() {
+        while (!Thread.currentThread().isInterrupted()) {
+            marqueeX -= 2;
+            if (marqueeX < -650) {
+                marqueeX = getWidth() > 0 ? getWidth() : 750;
+            }
+            repaint();
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
     }
 
     private void setupButton(JButton btn, ImageIcon icon, ActionListener listener) {
@@ -131,9 +157,20 @@ class Buttonns extends JPanel {
         resizeButtonStyle(start, startWidth, startHeight, startFont);
     }
 
+    @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         g.drawImage(fon, 0, 0, getWidth(), getHeight(), this);
+
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        g2d.setColor(new Color(0, 0, 0, 140));
+        g2d.fillRect(0, 0, getWidth(), 34);
+
+        g2d.setFont(new Font("Arial", Font.BOLD, 16));
+        g2d.setColor(new Color(255, 220, 50));
+        g2d.drawString(marqueeText, marqueeX, 23);
     }
 
     class ButtonsEvents implements ActionListener {
@@ -147,6 +184,7 @@ class Buttonns extends JPanel {
             } else if (e.getSource() == leaderboard) {
                 parentWindow.addScreen(new LeaderboardWindow(parentWindow), "LEADERBOARD");
             } else if (e.getSource() == exit) {
+                marqueeThread.interrupt();
                 System.exit(0);
             }
         }

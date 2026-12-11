@@ -5,43 +5,73 @@ import java.io.File;
 
 public class SoundPlayer {
     private Clip bgClip;
+    private boolean isMusicMuted = false;
 
-    // Відтворення короткого звукового ефекту (правильна / неправильна відповідь)
     public void playEffect(String filePath) {
         try {
             File soundFile = new File(filePath);
-            if (!soundFile.exists()) return;
+            if (!soundFile.exists()) {
+                System.err.println("ФАЙЛ НЕ ЗНАЙДЕНО: " + soundFile.getAbsolutePath());
+                return;
+            }
 
             AudioInputStream audioIn = AudioSystem.getAudioInputStream(soundFile);
             Clip clip = AudioSystem.getClip();
             clip.open(audioIn);
+
+            clip.addLineListener(event -> {
+                if (event.getType() == LineEvent.Type.STOP) {
+                    clip.close();
+                }
+            });
+
             clip.start();
+        } catch (UnsupportedAudioFileException e) {
+            System.err.println("НЕПІДТРИМУВАНИЙ ФОРМАТ  " + filePath);
         } catch (Exception e) {
-            System.out.println("Помилка відтворення звуку: " + e.getMessage());
+            System.err.println("Помилка відтворення (" + filePath + "): " + e.getMessage());
         }
     }
 
-    // Запуск фонової музики по колу під час гри
     public void startBackgroundMusic(String filePath) {
         try {
-            stopBackgroundMusic(); // Зупиняємо попередню, якщо була запущена
+            stopBackgroundMusic();
             File soundFile = new File(filePath);
-            if (!soundFile.exists()) return;
+            if (!soundFile.exists()) {
+                System.err.println("ФОНОВИЙ ФАЙЛ НЕ ЗНАЙДЕНО: " + soundFile.getAbsolutePath());
+                return;
+            }
 
             AudioInputStream audioIn = AudioSystem.getAudioInputStream(soundFile);
             bgClip = AudioSystem.getClip();
             bgClip.open(audioIn);
-            bgClip.loop(Clip.LOOP_CONTINUOUSLY); // Нескінченний повтор
-            bgClip.start();
+            bgClip.loop(Clip.LOOP_CONTINUOUSLY);
+            if (!isMusicMuted) {
+                bgClip.start();
+            }
         } catch (Exception e) {
-            System.out.println("Помилка фонової музики: " + e.getMessage());
+            System.err.println("Помилка фонової музики: " + e.getMessage());
         }
     }
 
-    // Зупинка фонової музики
+    public boolean toggleBackgroundMusic() {
+        isMusicMuted = !isMusicMuted;
+        if (bgClip != null) {
+            if (isMusicMuted) {
+                bgClip.stop();
+            } else {
+                bgClip.loop(Clip.LOOP_CONTINUOUSLY);
+                bgClip.start();
+            }
+        }
+        return !isMusicMuted;
+    }
+
     public void stopBackgroundMusic() {
-        if (bgClip != null && bgClip.isRunning()) {
-            bgClip.stop();
+        if (bgClip != null) {
+            if (bgClip.isRunning()) {
+                bgClip.stop();
+            }
             bgClip.close();
         }
     }
